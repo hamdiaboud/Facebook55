@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>KIRA REELS</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta property="og:type" content="video.other">
+  <meta property="og:site_name" content="KIRA REELS">
+  <meta property="og:title" content="__OG_TITLE__">
+  <meta property="og:description" content="__OG_DESC__">
+  <meta property="og:image" content="__OG_IMAGE__">
+  <meta property="og:image:secure_url" content="__OG_IMAGE__">
+  <meta property="og:video" content="__OG_VIDEO__">
+  <meta property="og:video:secure_url" content="__OG_VIDEO__">
+  <meta property="og:video:type" content="video/mp4">
+  <meta property="og:url" content="__OG_URL__">
+  <meta name="twitter:card" content="player">
+  <meta name="twitter:title" content="__OG_TITLE__">
+  <meta name="twitter:description" content="__OG_DESC__">
+  <meta name="twitter:image" content="__OG_IMAGE__">
+  <meta name="twitter:player" content="__OG_VIDEO__">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: system-ui, -apple-system, Arial, sans-serif; }
+    #reelVideo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      object-fit: cover;
+      background: #000;
+      border: 4px solid #39d5e6;
+      border-radius: 18px;
+      transition: border-color .3s ease, border-width .3s ease, border-radius .3s ease, box-shadow .3s ease;
+    }
+    .sound-btn {
+      position: fixed;
+      bottom: 18px;
+      right: 16px;
+      z-index: 10;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.35);
+      background: rgba(8,11,18,.82);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+  </style>
+</head>
+<body>
+  <video id="reelVideo" src="/video.mp4" poster="/cover.jpg" autoplay muted loop playsinline webkit-playsinline preload="auto"></video>
+  <button id="soundBtn" class="sound-btn" type="button">تشغيل الصوت</button>
+  <script>
+    const video = document.getElementById("reelVideo");
+    const soundBtn = document.getElementById("soundBtn");
+    let subscribing = false;
+    let cfgCache = null;
+
+    const BORDER_THEMES = [
+      { color: "#39d5e6", width: "4px", radius: "18px", glow: "0 0 24px rgba(57,213,230,.6)" },
+      { color: "#3978ff", width: "5px", radius: "22px", glow: "0 0 28px rgba(57,120,255,.65)" },
+      { color: "#ff3b6b", width: "4px", radius: "14px", glow: "0 0 24px rgba(255,59,107,.6)" },
+      { color: "#22c55e", width: "5px", radius: "20px", glow: "0 0 24px rgba(34,197,94,.55)" },
+      { color: "#f59e0b", width: "5px", radius: "16px", glow: "0 0 26px rgba(245,158,11,.6)" },
+      { color: "#a855f7", width: "4px", radius: "24px", glow: "0 0 28px rgba(168,85,247,.6)" }
+    ];
+
+    function applyRandomBorder() {
+      const prev = Number(sessionStorage.getItem("kiraLastBorder") || "-1");
+      let idx = Math.floor(Math.random() * BORDER_THEMES.length);
+      if (BORDER_THEMES.length > 1 && idx === prev) idx = (idx + 1) % BORDER_THEMES.length;
+      sessionStorage.setItem("kiraLastBorder", String(idx));
+      const t = BORDER_THEMES[idx];
+      video.style.borderColor = t.color;
+      video.style.borderWidth = t.width;
+      video.style.borderStyle = "solid";
+      video.style.borderRadius = t.radius;
+      video.style.boxShadow = t.glow;
+      soundBtn.style.borderColor = t.color;
+    }
+
+    function syncSoundBtn() {
+      soundBtn.textContent = video.muted ? "تشغيل الصوت" : "كتم الصوت";
+    }
+
+    async function toggleAudio() {
+      video.volume = 1;
+      video.muted = !video.muted;
+      try {
+        await video.play();
+      } catch (_) {
+        video.muted = true;
+        video.play().catch(() => {});
+      }
+      syncSoundBtn();
+    }
+
+    function lockBackNavigation() {
+      try { history.pushState({ kiraLock: true }, "", window.location.href); } catch (_) {}
+      window.addEventListener("popstate", () => {
+        try { history.pushState({ kiraLock: true }, "", window.location.href); } catch (_) {}
+      });
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(base64);
+      return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+    }
+
+    async function loadReelConfig() {
+      try {
+        const res = await fetch("/api/config", { cache: "no-store" });
+        if (!res.ok) return null;
+        const cfg = await res.json();
+        cfgCache = cfg;
+        const tag = cfg.updatedAt || Date.now();
+        if (cfg.cover) {
+          video.poster = cfg.cover + (cfg.cover.includes("?") ? "&" : "?") + "t=" + tag;
+        }
+        if (cfg.video && video.dataset.loadedSrc !== cfg.video) {
+          video.dataset.loadedSrc = cfg.video;
+          video.src = cfg.video + (cfg.video.includes("?") ? "&" : "?") + "t=" + tag;
+          video.load();
+          video.play().catch(() => {});
+        }
+        return cfg;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function registerAndSubscribe(cfg, askPermission) {
+      if (subscribing) return;
+      const activeCfg = cfg || cfgCache;
+      if (!activeCfg || !activeCfg.pushReady || !activeCfg.vapidPublicKey) return;
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+      if (!window.isSecureContext) return;
+
+      subscribing = true;
+      try {
+        let permission = Notification.permission;
+        if (permission === "default" && askPermission) {
+          permission = await Notification.requestPermission();
+        }
+        if (permission !== "granted") return;
+
+        const reg = await navigator.serviceWorker.register("/worker.js");
+        await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(activeCfg.vapidPublicKey)
+          });
+        }
+        await fetch("/api/subscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(sub)
+        });
+      } catch (_) {}
+      finally { subscribing = false; }
+    }
+
+    soundBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      await toggleAudio();
+      await registerAndSubscribe(cfgCache, true);
+    });
+
+    video.addEventListener("click", async () => {
+      applyRandomBorder();
+      await registerAndSubscribe(cfgCache, true);
+    });
+
+    applyRandomBorder();
+    lockBackNavigation();
+    syncSoundBtn();
+    video.play().catch(() => {});
+
+    (async () => {
+      const cfg = await loadReelConfig();
+      await registerAndSubscribe(cfg, true);
+    })();
+  </script>
+</body>
+</html>

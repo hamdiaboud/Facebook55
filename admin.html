@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b12">
+  <title>KIRA REELS — الإدارة</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">K</span><span>KIRA <b>ADMIN</b></span></div>
+    <a class="admin-link" href="/">صفحة الريلز</a>
+  </header>
+  <main class="admin-wrap">
+    <section class="panel" id="loginPanel">
+      <h1>دخول الإدارة</h1>
+      <label>كلمة مرور الإدارة<input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور"></label>
+      <button class="primary" id="loginBtn" type="button">دخول</button>
+      <p id="loginStatus" class="status" aria-live="polite"></p>
+    </section>
+
+    <div id="dashboard" hidden>
+      <section class="panel">
+        <h1>حالة النظام</h1>
+        <div class="stats">
+          <div class="stat"><span>المشتركون</span><strong id="subscriberCount">—</strong></div>
+          <div class="stat"><span>Web Push</span><strong id="pushState">—</strong></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>إرسال إشعار جديد</h2>
+        <p class="muted">اكتب العنوان والنص، اختر صورة، وحدّد رابط الريلز.</p>
+        <label>عنوان الإشعار<input id="noticeTitle" maxlength="90" value="ريلز جديد 🔥"></label>
+        <label>نص الإشعار<textarea id="noticeBody" maxlength="180">شاهد الفيديو الجديد الآن</textarea></label>
+        <label>رابط الريلز<input id="noticeUrl" value="/" placeholder="/ أو https://..."></label>
+        <label>صورة الإشعار (اختياري)<input id="noticeImage" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <button class="primary" id="sendBtn" type="button">إرسال الإشعار</button>
+        <p id="sendStatus" class="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel">
+        <h2>تحديث محتوى صفحة الريلز</h2>
+        <label>عنوان الريلز<input id="reelTitleInput" maxlength="100"></label>
+        <label>وصف الريلز<input id="reelDescriptionInput" maxlength="180"></label>
+        <label>رفع فيديو جديد (MP4)<input id="reelVideoFile" type="file" accept="video/mp4"></label>
+        <label>رفع صورة غلاف جديدة<input id="reelCoverFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <label>مسار الفيديو الحالي<input id="reelVideoInput" value="/video.mp4"></label>
+        <label>مسار صورة الغلاف الحالية<input id="reelCoverInput" value="/cover.jpg"></label>
+        <button class="secondary" id="saveReelBtn" type="button">رفع الملفات وحفظ الريلز</button>
+        <p id="reelStatus" class="status" aria-live="polite"></p>
+      </section>
+      <button class="quiet" id="logoutBtn" type="button">تسجيل الخروج من لوحة الإدارة</button>
+    </div>
+  </main>
+  <script src="/admin.js" defer></script>
+</body>
+</html>
